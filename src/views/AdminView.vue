@@ -1,13 +1,29 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { api } from '../api/http'
+import type { Product } from '../types/api'
 import { useRoute } from 'vue-router'
 import { useShop } from '../composables/useShop'
 import AdminPanel from '../components/AdminPanel.vue'
 import AdminEvents from '../components/AdminEvents.vue'
 import AdminShipments from '../components/AdminShipments.vue'
-const { user, products, busy, saveProduct, deleteProduct } = useShop()
+import AdminSales from '../components/AdminSales.vue'
+import AdminReturns from '../components/AdminReturns.vue'
+const { user, catalogVersion, busy, saveProduct, deleteProduct, run } = useShop()
 const route = useRoute()
-const section = ref<'products' | 'events' | 'shipping'>(route.query.event ? 'events' : 'products')
+const section = ref<'products' | 'events' | 'shipping' | 'sales' | 'returns'>(route.query.event ? 'events' : 'products')
+const products = ref<Product[]>([])
+watch([section, catalogVersion], async (_, __, onCleanup) => {
+  if (section.value !== 'products') return
+  let active = true
+  onCleanup(() => { active = false })
+  try {
+    const items = await api<Product[]>('/products')
+    if (active) products.value = items
+  } catch (ex) {
+    if (active) await run(async () => { throw ex })
+  }
+}, { immediate: true })
 </script>
 <template>
   <template v-if="user?.role === 'ADMIN'">
@@ -15,10 +31,14 @@ const section = ref<'products' | 'events' | 'shipping'>(route.query.event ? 'eve
       <button type="button" class="secondary" :aria-pressed="section === 'products'" :disabled="busy" @click="section = 'products'">商品</button>
       <button type="button" class="secondary" :aria-pressed="section === 'events'" :disabled="busy" @click="section = 'events'">イベント</button>
       <button type="button" class="secondary" :aria-pressed="section === 'shipping'" :disabled="busy" @click="section = 'shipping'">配送</button>
+      <button type="button" class="secondary" :aria-pressed="section === 'sales'" :disabled="busy" @click="section = 'sales'">売上</button>
+      <button type="button" class="secondary" :aria-pressed="section === 'returns'" :disabled="busy" @click="section = 'returns'">返品</button>
     </nav>
     <AdminPanel v-if="section === 'products'" :products="products" :busy="busy" :save="saveProduct" @delete="deleteProduct" />
     <AdminEvents v-else-if="section === 'events'" :event-id="Number(route.query.event)" />
-    <AdminShipments v-else />
+    <AdminShipments v-else-if="section === 'shipping'" />
+    <AdminSales v-else-if="section === 'sales'" />
+    <AdminReturns v-else />
   </template>
 </template>
 

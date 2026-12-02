@@ -6,7 +6,9 @@ import type { Member, Product, CartItem, Order, PointEntry, AuthInput, CheckoutI
 
 function createShop() {
   const user = ref<Member | null>(null)
-  const products = ref<Product[]>([])
+  const categories = ref<string[]>([])
+  const catalogVersion = ref(0)
+  const connected = ref(false)
   const cart = ref<CartItem[]>([])
   const wishlist = ref<Product[]>([])
   const orders = ref<Order[]>([])
@@ -25,10 +27,19 @@ function createShop() {
     const result = await Promise.all([api<Member>('/auth/me'), api<CartItem[]>('/cart'), api<Product[]>('/wishlist'), api<Order[]>('/orders'), api<PointEntry[]>('/points'), api<Coupon[]>('/coupons'), api<number[]>('/coupons/claimed-events')])
     ;[user.value, cart.value, wishlist.value, orders.value, points.value, coupons.value, claimedEventIds.value] = result
   }
+  function refreshAccount() {
+    return run(async () => {
+      const [member, entries] = await Promise.all([api<Member>('/auth/me'), api<PointEntry[]>('/points')])
+      user.value = member
+      points.value = entries
+    }, notice.value)
+  }
   function clearPrivate() { user.value = null; cart.value = []; wishlist.value = []; orders.value = []; points.value = []; coupons.value = []; claimedEventIds.value = [] }
   async function refresh() {
-    const result = await Promise.all([api<Product[]>('/products'), api<EventBanner[]>('/events')])
-    ;[products.value, events.value] = result
+    const result = await Promise.all([api<string[]>('/products/categories'), api<EventBanner[]>('/events')])
+    ;[categories.value, events.value] = result
+    catalogVersion.value++
+    connected.value = true
     if (user.value) await loadPrivate()
   }
   let initialization: Promise<void> | undefined
@@ -125,8 +136,8 @@ function createShop() {
   async function deleteProduct(id: number) {
     await run(async () => { await api(`/admin/products/${id}`, { method: 'DELETE' }); await refresh() }, '商品の販売を終了しました。過去の注文履歴は保持されます。')
   }
-  return { user, products, cart, wishlist, orders, points, coupons, claimedEventIds, events, authenticationRequired, busy, loading, error, notice, popup, cartCount,
-    start, refresh, run, requireLogin, login, logout, addToCart, updateCart, toggleWish, checkout, claimCoupon, cancel, saveProduct, deleteProduct }
+  return { user, categories, catalogVersion, connected, cart, wishlist, orders, points, coupons, claimedEventIds, events, authenticationRequired, busy, loading, error, notice, popup, cartCount,
+    start, refresh, refreshAccount, run, requireLogin, login, logout, addToCart, updateCart, toggleWish, checkout, claimCoupon, cancel, saveProduct, deleteProduct }
 }
 
 const shop = createShop()

@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "pnpm run type-check && vite build",
     "preview": "vite preview",
+    "test:unit": "playwright test --config=playwright.unit.config.js",
+    "test:acceptance": "playwright test --config=playwright.acceptance.config.js",
     "test:e2e": "playwright test",
     "type-check": "vue-tsc --noEmit"
   },

@@ -27,7 +27,7 @@ test('日本語の認証・購入・ポイント・キャンセル', async ({ pa
   await page.getByLabel('パスワード', { exact: true }).fill('Member-E2E!12345')
   await page.getByLabel('パスワード（確認）', { exact: true }).fill('Member-E2E!12345')
   await page.getByRole('button', { name: '会員登録する' }).click()
-  await expect(page.getByRole('status')).toContainText('会員登録が完了')
+  await expect(page.getByRole('status').filter({ hasText: '会員登録が完了しました。' })).toBeVisible()
   await expect(page.getByRole('link', { name: '商品管理', exact: true })).toHaveCount(0)
   await page.goto('/admin/products')
   await expect(page).toHaveURL(/\/forbidden$/)

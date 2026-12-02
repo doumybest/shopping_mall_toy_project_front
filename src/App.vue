@@ -4,7 +4,7 @@ import { useRoute, useRouter, RouterView, RouterLink } from 'vue-router'
 import { useShop } from './composables/useShop'
 import { number } from './utils/format'
 import ActionPopup from './components/ActionPopup.vue'
-const { user, products, authenticationRequired, busy, loading, error, notice, popup, cartCount, start, logout } = useShop()
+const { user, connected, authenticationRequired, busy, loading, error, notice, popup, cartCount, start, logout } = useShop()
 const route = useRoute()
 const router = useRouter()
 watch(() => route.fullPath, () => { popup.value = null })
@@ -30,7 +30,7 @@ async function signOut() { await logout(); if (!user.value) await router.push('/
     <div v-if="error" class="banner error" role="alert"><span>{{ error }}</span><button aria-label="エラーメッセージを閉じる" @click="error = ''">×</button></div>
     <div v-if="notice" class="banner success" role="status"><span>{{ notice }}</span><button aria-label="お知らせを閉じる" @click="notice = ''">×</button></div>
     <div v-if="loading" class="empty surface" role="status">ストアを読み込んでいます…</div>
-    <div v-else-if="!products.length && error && route.name === 'shop'" class="empty surface"><h2>サーバーへの接続をご確認ください。</h2><p>サーバーを起動してから、もう一度お試しください。</p><button class="primary" @click="start(true)">再接続</button></div>
+    <div v-else-if="!connected && error && route.name === 'shop'" class="empty surface"><h2>サーバーへの接続をご確認ください。</h2><p>サーバーを起動してから、もう一度お試しください。</p><button class="primary" @click="start(true)">再接続</button></div>
     <RouterView v-else />
   </main>
   <footer class="wrap"><div><span class="brand">soso<span>market.</span></span><p>日常に、ちょうどいい選択を。</p></div><p>デモショッピングサイト<br />テスト注文 · テスト決済 · サンプルデータ</p></footer>
