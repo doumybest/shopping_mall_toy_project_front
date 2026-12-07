@@ -4,16 +4,21 @@ import { onMounted, ref } from 'vue'
 import { useShop } from '../composables/useShop'
 import OrdersPanel from '../components/OrdersPanel.vue'
 import { api } from '../api/http'
-import type { Order, ReturnRow } from '../types/api'
+import type { Member, Order, ReturnRow } from '../types/api'
 const { orders, user, busy, cancel, run, notice } = useShop()
 const router = useRouter()
+const page = ref(0)
 const returns = ref<ReturnRow[]>([])
-function refreshOrders() {
-  return run(async () => {
-    const [ordersResult, returnResult] = await Promise.all([api<Order[]>('/orders'), api<ReturnRow[]>('/returns')])
+async function refreshOrders(next = page.value) {
+  const savedNotice = notice.value
+  const ok = await run(async () => {
+    const [ordersResult, returnResult, member] = await Promise.all([api<Order[]>('/orders?page=' + next), api<ReturnRow[]>('/returns'), api<Member>('/auth/me')])
+    user.value = member
+    page.value = next
     orders.value = ordersResult
     returns.value = returnResult
-  }, notice.value)
+  }, savedNotice)
+  if (!ok && user.value) notice.value = savedNotice
 }
 function requestReturn(orderId: number, productId: number, reason: string) {
   return run(async () => {
@@ -23,4 +28,7 @@ function requestReturn(orderId: number, productId: number, reason: string) {
 }
 onMounted(() => { void refreshOrders() })
 </script>
-<template><OrdersPanel v-if="user" :orders="orders" :returns="returns" :request-return="requestReturn" :busy="busy" @cancel="cancel" @refresh="refreshOrders" @shop="router.push('/')" /></template>
+<template><OrdersPanel v-if="user" :orders="orders" :returns="returns" :request-return="requestReturn" :busy="busy" @cancel="async id => { if (await cancel(id)) await refreshOrders() }" @refresh="refreshOrders()" @shop="router.push('/')" />
+  <button v-if="page" class="secondary" :disabled="busy" @click="refreshOrders(page - 1)">前へ</button>
+  <button v-if="orders.length === 30" class="secondary" :disabled="busy" @click="refreshOrders(page + 1)">次へ</button>
+</template>

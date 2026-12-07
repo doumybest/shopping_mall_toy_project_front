@@ -7,15 +7,17 @@ const props = defineProps<{ products: Product[]; busy: boolean; save: (form: Pro
 defineEmits<{ delete: [id: number] }>()
 const blank = (): ProductForm => ({ id: null, name: '', category: '暮らし・雑貨', price: 1000, description: '', emoji: '🛍️', imageUrl: '', stock: 0 })
 const form = reactive(blank())
+const originalStock = ref<number>()
 const confirming = ref<number | null>(null)
 const editor = ref<HTMLElement | null>(null)
 function edit(product: Product) {
+  originalStock.value = product.stock
   Object.assign(form, blank(), product, { category: categoryLabel(product.category), price: product.price })
   editor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 async function submit() {
   const { id, name, category, price, description, emoji, imageUrl, stock } = form
-  if (await props.save({ id, name, category, price: Number(price), description, emoji, imageUrl: imageUrl || '', stock: Number(stock) })) Object.assign(form, blank())
+  if (await props.save({ id, originalStock: originalStock.value, name, category, price: Number(price), description, emoji, imageUrl: imageUrl || '', stock: Number(stock) })) Object.assign(form, blank())
 }
 </script>
 <template>

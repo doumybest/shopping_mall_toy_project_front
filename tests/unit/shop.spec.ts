@@ -176,3 +176,34 @@ test('正常系｜返品後の残高とポイント履歴を取得し直す', as
     expect(shop.points.value).toEqual([returnEntry])
   })
 })
+
+test('注文の保存後は他のAPIの可用性に依存せず注文番号を表示する', async () => {
+  shop.user.value = member
+  shop.cart.value = [{ product, quantity: 2 }]
+  const requests: string[] = []
+  await withApi(async (url, init) => {
+    requests.push(String(url))
+    if (url !== '/api/orders/checkout') throw new Error('接続失敗')
+    const body = JSON.parse(String(init?.body))
+    expect(body.confirmation).toEqual({ items: [{ productId: product.id, quantity: 2, unitPrice: product.price }], discount: 0 })
+    return Response.json({ id: 41 })
+  }, async () => {
+    expect(await shop.checkout({ requestKey: 'unit-success-order', pointsUsed: 0, recipient: '山田',
+      phone: '090-1234-5678', address: '東京都の住所', paymentMethod: 'MOCK_CARD' })).toBe(true)
+    expect(shop.notice.value).toContain('#41')
+    expect(shop.cartCount.value).toBe(0)
+    expect(requests).toEqual(['/api/orders/checkout'])
+  })
+})
+
+test('キャンセルを拒否された場合は注文とエラーを保持する', async () => {
+  await withApi(async url => {
+    expect(url).toBe('/api/orders/7/cancel')
+    return Response.json({ message: '発送後はキャンセルできません。' }, { status: 409 })
+  }, async () => {
+    const before = shop.orders.value
+    expect(await shop.cancel(7)).toBe(false)
+    expect(shop.orders.value).toBe(before)
+    expect(shop.error.value).toBe('発送後はキャンセルできません。')
+  })
+})

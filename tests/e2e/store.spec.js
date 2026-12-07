@@ -162,6 +162,7 @@ test('イベントの作成・クーポン決済・配送状況の反映', async
   const banner = page.getByRole('region', { name: '開催中のイベント' })
   await banner.getByRole('button', { name: '次のイベント' }).click()
   await banner.getByRole('link', { name: /E2E クーポンイベント/ }).click()
+  await expect(page).toHaveURL(/\/events\/\d+$/)
   const eventUrl = page.url()
   await page.getByRole('button', { name: /クーポンを受け取る/ }).click()
   await expect(page.locator('.action-popup')).toContainText('クーポンを受け取りました')

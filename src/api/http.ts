@@ -29,7 +29,12 @@ export async function api<T = void>(path: string, { method = 'GET', body, form }
       body: body === undefined ? undefined : form ? new URLSearchParams(body as Record<string, string>) : JSON.stringify(body),
       signal: AbortSignal.timeout(20000),
     })
-  } catch { throw new ApiError('サーバーの応答を確認できません。注文履歴を確認してから、もう一度お試しください。', 0) }
+  } catch {
+    const message = path === '/orders/checkout'
+      ? '決済結果を確認できません。注文履歴をご確認ください。'
+      : 'サーバーに接続できません。通信状況をご確認ください。'
+    throw new ApiError(message, 0)
+  }
   const text = await response.text()
   let data: unknown
   try { data = text ? JSON.parse(text) : undefined } catch { data = undefined }

@@ -10,7 +10,7 @@ const router = useRouter()
 watch(() => route.fullPath, () => { popup.value = null })
 const navItems = computed(() => [
   { key: 'shop', label: 'すべての商品' }, { key: 'wishlist', label: 'お気に入り' },
-  { key: 'orders', label: '注文履歴' }, { key: 'account', label: 'マイページ' },
+  { key: 'support', label: 'よくある質問・お問い合わせ' }, { key: 'orders', label: '注文履歴' }, { key: 'account', label: 'マイページ' },
   ...(user.value?.role === 'ADMIN' ? [{ key: 'admin', label: '商品管理' }] : []),
 ])
 function navigate(name: string) { if (!busy.value) void router.push({ name }) }

@@ -18,6 +18,7 @@ watch(coupon, selected => { if (!selected) couponEventId.value = undefined })
 const invalidCart = computed(() => props.cart.some((item) => !item.product.active || item.product.stock < item.quantity))
 async function send() {
   if (await props.checkout({ ...form, couponEventId: coupon.value?.eventId, pointsUsed: Number(form.pointsUsed), requestKey: requestKey.value })) requestKey.value = crypto.randomUUID()
+  else consent.value = false
 }
 </script>
 <template>

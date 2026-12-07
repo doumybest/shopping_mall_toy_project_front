@@ -9,9 +9,11 @@ import AdminEvents from '../components/AdminEvents.vue'
 import AdminShipments from '../components/AdminShipments.vue'
 import AdminSales from '../components/AdminSales.vue'
 import AdminReturns from '../components/AdminReturns.vue'
+import SupportInbox from '../components/SupportInbox.vue'
+import AdminMembers from '../components/AdminMembers.vue'
 const { user, catalogVersion, busy, saveProduct, deleteProduct, run } = useShop()
 const route = useRoute()
-const section = ref<'products' | 'events' | 'shipping' | 'sales' | 'returns'>(route.query.event ? 'events' : 'products')
+const section = ref<'products' | 'events' | 'shipping' | 'sales' | 'returns' | 'support' | 'members'>(route.query.event ? 'events' : 'products')
 const products = ref<Product[]>([])
 watch([section, catalogVersion], async (_, __, onCleanup) => {
   if (section.value !== 'products') return
@@ -33,12 +35,16 @@ watch([section, catalogVersion], async (_, __, onCleanup) => {
       <button type="button" class="secondary" :aria-pressed="section === 'shipping'" :disabled="busy" @click="section = 'shipping'">配送</button>
       <button type="button" class="secondary" :aria-pressed="section === 'sales'" :disabled="busy" @click="section = 'sales'">売上</button>
       <button type="button" class="secondary" :aria-pressed="section === 'returns'" :disabled="busy" @click="section = 'returns'">返品</button>
+      <button type="button" class="secondary" :aria-pressed="section === 'support'" :disabled="busy" @click="section = 'support'">お問い合わせ</button>
+      <button type="button" class="secondary" :aria-pressed="section === 'members'" :disabled="busy" @click="section = 'members'">会員管理</button>
     </nav>
     <AdminPanel v-if="section === 'products'" :products="products" :busy="busy" :save="saveProduct" @delete="deleteProduct" />
     <AdminEvents v-else-if="section === 'events'" :event-id="Number(route.query.event)" />
     <AdminShipments v-else-if="section === 'shipping'" />
     <AdminSales v-else-if="section === 'sales'" />
-    <AdminReturns v-else />
+    <AdminReturns v-else-if="section === 'returns'" />
+    <SupportInbox v-else-if="section === 'support'" admin />
+    <AdminMembers v-else />
   </template>
 </template>
 

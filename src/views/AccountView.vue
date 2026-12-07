@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useShop } from '../composables/useShop'
 import AccountPanel from '../components/AccountPanel.vue'
-const { user, points, refreshAccount } = useShop()
+const page = ref(0)
+async function change(next: number) { if (await refreshAccount(next)) page.value = next }
+const { user, points, busy, refreshAccount } = useShop()
 onMounted(() => { void refreshAccount() })
 </script>
-<template><AccountPanel v-if="user" :user="user" :points="points" /></template>
+<template><AccountPanel v-if="user" :user="user" :points="points" />
+  <button v-if="page" class="secondary" :disabled="busy" @click="change(page - 1)">前へ</button>
+  <button v-if="points.length === 30" class="secondary" :disabled="busy" @click="change(page + 1)">次へ</button>
+</template>

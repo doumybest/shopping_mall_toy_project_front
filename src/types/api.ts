@@ -2,7 +2,7 @@
 export interface Member { id: number; email: string; name: string; role: 'MEMBER' | 'ADMIN'; points: number }
 export interface Product { id: number; name: string; category: string; price: number; description: string; emoji: string; imageUrl: string | null; stock: number; active: number }
 export type ProductInput = Omit<Product, 'id' | 'active'>
-export type ProductForm = ProductInput & { id: number | null }
+export type ProductForm = ProductInput & { id: number | null; originalStock?: number }
 export interface CartItem { product: Product; quantity: number }
 export type PaymentMethod = 'MOCK_CARD' | 'MOCK_PAY'
 export interface CheckoutInput { requestKey: string; pointsUsed: number; recipient: string; phone: string; address: string; paymentMethod: PaymentMethod; couponEventId?: number }
