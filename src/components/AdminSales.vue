@@ -4,7 +4,7 @@ import { api } from '../api/http'
 import { money, number } from '../utils/format'
 
 interface SalesDay { date: string; orders: number; paid: number; refunds: number }
-interface Sales { days: SalesDay[]; topProducts: { productId: number; name: string; quantity: number }[] }
+interface Sales { previousNet: number; days: SalesDay[]; topProducts: { productId: number; name: string; quantity: number }[] }
 
 const period = ref(30)
 const sales = ref<Sales>()
@@ -52,7 +52,12 @@ watch([period, retry], async (_, __, onCleanup) => {
         <div><dt>テスト決済額</dt><dd>{{ money(totals.paid) }}</dd></div>
         <div><dt>返金額</dt><dd>{{ money(totals.refunds) }}</dd></div>
         <div><dt>返金差引後</dt><dd>{{ money(totals.paid - totals.refunds) }}</dd></div>
+        <div><dt>平均注文額</dt><dd>{{ totals.orders ? money(Math.round(totals.paid / totals.orders)) : '—' }}</dd></div>
+        <div><dt>返金額 / 決済額</dt><dd>{{ totals.paid ? (100 * totals.refunds / totals.paid).toFixed(1) + '%' : '—' }}</dd></div>
+        <div><dt>前の{{ period }}日間の純売上</dt><dd>{{ money(sales.previousNet ?? 0) }}</dd></div>
+        <div><dt>純売上の増減</dt><dd>{{ money(totals.paid - totals.refunds - (sales.previousNet ?? 0)) }}</dd></div>
       </dl>
+      <small class="muted">平均注文額は返金前。返金は処理日に計上するため、過去の注文分も含みます。</small>
       <h3>販売数上位5商品</h3>
       <ol v-if="sales.topProducts.length">
         <li v-for="item in sales.topProducts" :key="item.productId">{{ item.name }} · {{ number(item.quantity) }}点</li>

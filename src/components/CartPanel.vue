@@ -1,10 +1,17 @@
 <script setup lang="ts">
+import AddressBook from './AddressBook.vue'
+import PostalLookup from './PostalLookup.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { money, number } from '../utils/format'
 import type { CartItem, Member, CheckoutInput, Coupon } from '../types/api'
 const props = defineProps<{ cart: CartItem[]; user: Member; busy: boolean; coupons: Coupon[]; checkout: (body: CheckoutInput) => Promise<boolean> }>()
 defineEmits<{ change: [productId: number, quantity: number]; shop: [] }>()
 const form = reactive<Omit<CheckoutInput, 'requestKey'>>({ recipient: '', phone: '', address: '', pointsUsed: 0, paymentMethod: 'MOCK_CARD' })
+function choose(entry: Pick<CheckoutInput,'recipient'|'phone'|'address'>, automatic:boolean) {
+  if (automatic && (form.recipient || form.phone || form.address)) return
+  const { recipient, phone, address } = entry
+  Object.assign(form,{recipient,phone,address})
+}
 const consent = ref(false)
 const requestKey = ref(crypto.randomUUID())
 const couponEventId = ref<number | undefined>()
@@ -29,6 +36,8 @@ async function send() {
       <article v-for="item in cart" :key="item.product.id" class="cart-row"><div class="mini-visual">{{ item.product.emoji }}</div><div class="cart-item-info"><h3>{{ item.product.name }}</h3><p>{{ money(item.product.price) }}</p><p v-if="!item.product.active || item.product.stock < item.quantity" class="inline-error">販売終了または在庫不足です。数量を変更するか、カートから削除してください。</p><div class="quantity"><button :disabled="busy || item.quantity <= 1" :aria-label="`${item.product.name} の数量を減らす`" @click="$emit('change', item.product.id, item.quantity - 1)">−</button><span>{{ item.quantity }}</span><button :disabled="busy || item.quantity >= Math.min(99, item.product.stock)" :aria-label="`${item.product.name} の数量を増やす`" @click="$emit('change', item.product.id, item.quantity + 1)">+</button></div></div><div class="cart-row-end"><strong>{{ money(item.product.price * item.quantity) }}</strong><button class="text-button" :disabled="busy" @click="$emit('change', item.product.id, 0)">削除</button></div></article>
     </section>
     <form class="surface stack checkout-form" @submit.prevent="send"><h2>ご注文情報</h2>
+      <AddressBook checkout :key="user.id" @choose="choose" />
+      <PostalLookup v-model="form.address" />
       <label>お届け先氏名<input v-model="form.recipient" required maxlength="50" autocomplete="shipping name" /></label>
       <label>電話番号<input v-model="form.phone" type="tel" required minlength="8" maxlength="30" autocomplete="shipping tel" placeholder="090-1234-5678" /></label>
       <label>お届け先住所<textarea v-model="form.address" required minlength="5" maxlength="300" autocomplete="shipping street-address" placeholder="郵便番号・都道府県・市区町村・番地・建物名" /></label>

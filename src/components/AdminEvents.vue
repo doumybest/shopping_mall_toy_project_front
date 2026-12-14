@@ -14,7 +14,7 @@ const hadImage = ref(false)
 const imageFile = ref<HTMLInputElement>()
 const readingImage = ref(false)
 const imageError = ref('')
-const blank = (): EventInput => ({ title: '', description: '', startsAt: '', endsAt: '', discount: 0, enabled: false })
+const blank = (): EventInput => ({ title: '', description: '', startsAt: '', endsAt: '', discount: 0, issueLimit: 0, enabled: false })
 const form = reactive(blank())
 
 async function load() {
@@ -37,7 +37,7 @@ function edit(event?: ShopEvent) {
   form.imageData = undefined
   Object.assign(form, event ? {
     title: event.title, description: event.description, startsAt: event.startsAt.slice(0, 16),
-    endsAt: event.endsAt.slice(0, 16), discount: event.discount, enabled: event.enabled,
+    endsAt: event.endsAt.slice(0, 16), discount: event.discount, issueLimit: event.issueLimit ?? 0, enabled: event.enabled,
   } : blank())
 }
 
@@ -129,6 +129,7 @@ async function save() {
         :disabled="busy || readingImage" @click="form.imageData = ''; if (imageFile) imageFile.value = ''">画像を取り除く</button>
       <label>開始日時 (JST)<input v-model="form.startsAt" type="datetime-local" required /></label>
       <label>終了日時 (JST)<input v-model="form.endsAt" type="datetime-local" required /></label>
+      <label>先着枚数（0 は無制限）<input v-model.number="form.issueLimit" type="number" required min="0" max="1000000" /></label>
       <label>クーポン割引 (円)<input v-model.number="form.discount" type="number" required min="0" max="1000000" step="1" /><small>0 円の場合はバナーのみ表示します。</small></label>
       <label class="checkbox"><input v-model="form.enabled" type="checkbox" />期間中にバナーを公開</label>
       <button type="submit" class="primary" :disabled="busy || readingImage">イベントを保存</button>

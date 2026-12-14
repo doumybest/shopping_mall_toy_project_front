@@ -164,10 +164,10 @@ function createShop() {
   }
   async function saveProduct(form: ProductForm) {
     return run(async () => {
-      const { id, originalStock, ...body } = form
+      const { id, originalStock, variantOf, ...body } = form
       if (id != null && originalStock == null) throw new Error('商品を選び直して在庫数を確認してください。')
       try {
-        await api(id != null ? `/admin/products/${id}?originalStock=${originalStock}` : '/admin/products', { method: id != null ? 'PUT' : 'POST', body })
+        await api(id != null ? `/admin/products/${id}?originalStock=${originalStock}` : variantOf ? '/admin/products?variantOf=' + variantOf : '/admin/products', { method: id != null ? 'PUT' : 'POST', body })
       } catch (ex) {
         if (ex instanceof ApiError && ex.status === 409) catalogVersion.value++
         throw ex

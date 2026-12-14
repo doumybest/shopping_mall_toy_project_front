@@ -20,7 +20,14 @@ watch([() => route.params.id, retry], async ([id], _, onCleanup) => {
   loading.value = true
   try {
     const detail = await api<Product>(`/products/${id}`)
-    if (active) product.value = detail
+    if (active) {
+      product.value = detail
+      try {
+        const key = 'soso.recent.' + (user.value?.id ?? 'guest')
+        const ids: number[] = JSON.parse(localStorage.getItem(key) ?? '[]')
+        localStorage.setItem(key, JSON.stringify([...new Set([detail.id,...ids])].slice(0,12)))
+      } catch { /* Storage may be disabled. */ }
+    }
   } catch (ex) {
     if (active && (!(ex instanceof ApiError) || ex.status !== 404))
       loadError.value = ex instanceof Error ? ex.message : '商品を取得できませんでした。'

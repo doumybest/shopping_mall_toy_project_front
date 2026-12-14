@@ -14,6 +14,16 @@ const loading = ref(true)
 const message = ref('')
 const claimed = computed(() => !!event.value && claimedEventIds.value.includes(event.value.id))
 
+async function receive(click: MouseEvent) {
+  const current = event.value
+  if (!current) return
+  await claimCoupon(current.id, popupPosition(click))
+  if (current.issueLimit) {
+    try { Object.assign(current, await api<EventBanner>('/events/' + current.id)) }
+    catch { message.value = 'イベントを再読み込みしてください。' }
+  }
+}
+
 watch(() => route.params.id, async (id, _previous, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
@@ -42,8 +52,9 @@ watch(() => route.params.id, async (id, _previous, onCleanup) => {
     <small>終了 {{ event.endsAt.slice(0, 16).replace('T', ' ') }} JST</small>
     <RouterLink v-if="user?.role === 'ADMIN'" class="secondary"
       :to="{ name: 'admin', query: { event: event.id } }">イベント・画像を編集</RouterLink>
-    <button v-if="event.discount" type="button" class="primary" :disabled="busy || claimed"
-      @click="claimCoupon(event.id, popupPosition($event))">
+    <p v-if="event.issueLimit && event.discount">先着 {{ event.issueLimit }} 枚 · {{ event.issued >= event.issueLimit ? '配布終了' : '残り ' + (event.issueLimit-event.issued) + ' 枚' }}</p>
+    <button v-if="event.discount" type="button" class="primary" :disabled="busy || claimed || (event.issueLimit > 0 && event.issued >= event.issueLimit)"
+      @click="receive($event)">
       {{ claimed ? 'クーポン受取済み' : `${money(event.discount)} クーポンを受け取る` }}
     </button>
   </article>
