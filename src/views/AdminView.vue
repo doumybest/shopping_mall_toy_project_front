@@ -5,6 +5,7 @@ import type { Product } from '../types/api'
 import { useRoute } from 'vue-router'
 import { useShop } from '../composables/useShop'
 import AdminPanel from '../components/AdminPanel.vue'
+import StockMonitor from '../components/StockMonitor.vue'
 import AdminEvents from '../components/AdminEvents.vue'
 import AdminShipments from '../components/AdminShipments.vue'
 import AdminSales from '../components/AdminSales.vue'
@@ -13,10 +14,10 @@ import SupportInbox from '../components/SupportInbox.vue'
 import AdminMembers from '../components/AdminMembers.vue'
 const { user, catalogVersion, busy, saveProduct, deleteProduct, run } = useShop()
 const route = useRoute()
-const section = ref<'products' | 'events' | 'shipping' | 'sales' | 'returns' | 'support' | 'members'>(route.query.event ? 'events' : 'products')
+const section = ref<'products' | 'inventory' | 'events' | 'shipping' | 'sales' | 'returns' | 'support' | 'members'>(route.query.event ? 'events' : 'products')
 const products = ref<Product[]>([])
 watch([section, catalogVersion], async (_, __, onCleanup) => {
-  if (section.value !== 'products') return
+  if (section.value !== 'products' && section.value !== 'inventory') return
   let active = true
   onCleanup(() => { active = false })
   try {
@@ -31,6 +32,7 @@ watch([section, catalogVersion], async (_, __, onCleanup) => {
   <template v-if="user?.role === 'ADMIN'">
     <nav class="admin-sections" aria-label="管理メニュー">
       <button type="button" class="secondary" :aria-pressed="section === 'products'" :disabled="busy" @click="section = 'products'">商品</button>
+      <button type="button" class="secondary" :aria-pressed="section === 'inventory'" :disabled="busy" @click="section = 'inventory'">在庫管理</button>
       <button type="button" class="secondary" :aria-pressed="section === 'events'" :disabled="busy" @click="section = 'events'">イベント</button>
       <button type="button" class="secondary" :aria-pressed="section === 'shipping'" :disabled="busy" @click="section = 'shipping'">配送</button>
       <button type="button" class="secondary" :aria-pressed="section === 'sales'" :disabled="busy" @click="section = 'sales'">売上</button>
@@ -39,6 +41,7 @@ watch([section, catalogVersion], async (_, __, onCleanup) => {
       <button type="button" class="secondary" :aria-pressed="section === 'members'" :disabled="busy" @click="section = 'members'">会員管理</button>
     </nav>
     <AdminPanel v-if="section === 'products'" :products="products" :busy="busy" :save="saveProduct" @delete="deleteProduct" />
+    <StockMonitor v-else-if="section === 'inventory'" :products="products" />
     <AdminEvents v-else-if="section === 'events'" :event-id="Number(route.query.event)" />
     <AdminShipments v-else-if="section === 'shipping'" />
     <AdminSales v-else-if="section === 'sales'" />

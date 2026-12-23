@@ -104,6 +104,8 @@ test('管理者の商品登録・編集・販売終了', async ({ page }) => {
   const row = page.getByRole('row').filter({ hasText: 'E2E 新商品' })
   await expect(row).toContainText('￥12,000')
   await row.getByRole('button', { name: '編集', exact: true }).click()
+  await expect(page.getByLabel('在庫数（個）')).toHaveCount(0)
+  await expect(page.getByText(/現在庫 7個/)).toBeVisible()
   await page.getByLabel('価格（円）').fill('15000')
   await page.getByRole('button', { name: '変更を保存' }).click()
   await expect(row).toContainText('￥15,000')
